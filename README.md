@@ -4,6 +4,8 @@
 
 AI Smart Traffic Control System is a Python + Pygame traffic intersection simulator with **three fully implemented AI algorithms** — Fuzzy Logic, a Genetic Algorithm, and Q-Learning — working together in real-time for adaptive signal control. It also features emergency vehicle handling, pedestrian flow management, accident detection, and a modern command-centre dashboard with live AI metric visualisation.
 
+Recently, the system has been upgraded to include **real-time Computer Vision** for live traffic detection using YOLOv8, and **Hardware Integration** via an ESP32 microcontroller to operate physical traffic lights.
+
 ---
 
 ## AI Algorithms
@@ -82,32 +84,48 @@ Hard overrides (emergency vehicle, accident all-red) always take priority over A
 
 ---
 
+## Hardware & Computer Vision Integration
+
+### 📹 Real-Time Detection (`vision/run_intersection.py`)
+The project utilizes **YOLOv8** for live traffic detection. Through an external camera feed (such as an **Iriun Webcam** via an Android device), it continuously monitors physical intersections to dynamically alter traffic light behaviour based on real-world conditions.
+- Detects **Cars, Trucks, Motorcycles**, and handles **Pedestrians**.
+- Recognises **Ambulances** (emergency vehicles) to trigger immediate priority clearing of the respective lane.
+- Calculates waiting time per lane and force-clears lanes that have been waiting beyond maximum thresholds.
+
+### 🚦 ESP32 Traffic Light Controller (`arduino/traffic_light_controller.ino`)
+The Python vision script communicates directly with an **ESP32 Microcontroller** over a USB Serial interface to operate a physical traffic light model.
+- Parses incoming string commands (e.g., `NORTH_BLOCKED_SOUTH_WEST`, `EMERGENCY_EAST`, `PED`, `IDLE`).
+- Safely manages LED pin toggles for all directions (North, South, East, West), including dedicated Pedestrian signal pins.
+
+---
+
 ## Traffic Simulation Features
 
 ### Road & Vehicles
-- **Two lanes per direction** — inner (fast) and outer lane; vehicles stay assigned independently
-- **Three vehicle types** — cars (70 %), trucks (20 %), motorcycles (10 %), each with distinct size, colour palette, top speed, and following gap
-- **Per-vehicle speed variation** — Gaussian-sampled top speed per type so traffic naturally spreads out
-- **Smooth Bézier turning** — tangent-correct quadratic Bézier arcs with numerically computed arc lengths; vehicles slow to 55–70 % of top speed through corners
-- **Turn signal indicators** — orange blinkers flash on the correct side before and during every turn
-- **Gap-following physics** — acceleration, braking, and minimum bumper gap vary by vehicle type
-- **Weather speed factor** — all vehicle speeds scaled by a runtime multiplier
+- **Adaptive Responsive UI** — The simulation layout automatically scales to any screen resolution up to 1080p, cleanly adjusting intersection geometry, lane widths, and UI placements.
+- **Two lanes per direction** — inner (fast) and outer lane; vehicles stay assigned independently.
+- **Three vehicle types** — cars (70 %), trucks (20 %), motorcycles (10 %), each with distinct size, colour palette, top speed, and following gap.
+- **Per-vehicle speed variation** — Gaussian-sampled top speed per type so traffic naturally spreads out.
+- **Smooth Bézier turning** — tangent-correct quadratic Bézier arcs with numerically computed arc lengths; vehicles slow to 55–70 % of top speed through corners.
+- **Turn signal indicators** — orange blinkers flash on the correct side before and during every turn.
+- **Gap-following physics** — acceleration, braking, and minimum bumper gap vary by vehicle type.
+- **Weather speed factor** — all vehicle speeds scaled by a runtime multiplier.
 
 ### Signal Control
-- AI-driven phase selection (Q-Learning direction + Fuzzy extension + GA base timing)
-- Emergency vehicle priority — immediate green for the emergency approach
-- Protected pedestrian phase with queue-aware safety gating
-- Yellow → All-Red → Next-Green transitions
-- Red-light violation detection with flash animation and counter
+- AI-driven phase selection (Q-Learning direction + Fuzzy extension + GA base timing).
+- Emergency vehicle priority — immediate green for the emergency approach.
+- Protected pedestrian phase with queue-aware safety gating.
+- Yellow → All-Red → Next-Green transitions.
+- Red-light violation detection with flash animation and counter.
 
 ### Pedestrian System
-- Animated agents spawn on 2–4 crosswalks when the pedestrian phase activates
-- Randomised skin/shirt colours, staggered start delays, walking-stride animation
-- Safety gating: crossing refused during high queue pressure, emergencies, or busy phases
+- Animated agents spawn on 2–4 crosswalks when the pedestrian phase activates.
+- Randomised skin/shirt colours, staggered start delays, walking-stride animation.
+- Safety gating: crossing refused during high queue pressure, emergencies, or busy phases.
 
 ### Accident Handling
-- Proximity collision detection for vehicles inside the intersection
-- All-red safety override, blocked-lane enforcement, accident marker at impact point
+- Proximity collision detection for vehicles inside the intersection.
+- All-red safety override, blocked-lane enforcement, accident marker at impact point.
 
 ---
 
@@ -133,6 +151,8 @@ Event-driven toasts for emergencies, accidents, violations, pedestrian phases, a
 |------------|------|
 | Python 3.10+ | Core language |
 | Pygame | Rendering, event loop, real-time display |
+| YOLOv8 & OpenCV | Real-time computer vision, object detection, and tracking |
+| ESP32 & Arduino C++ | Hardware serial control for physical traffic light models |
 | Fuzzy Logic (Mamdani) | Adaptive green-phase duration |
 | Genetic Algorithm | Offline optimal timing plan per direction |
 | Q-Learning (RL) | Online adaptive approach selection |
@@ -152,6 +172,7 @@ Event-driven toasts for emergencies, accidents, violations, pedestrian phases, a
    ```
    python main.py
    ```
+   *(To run the live vision detection with the ESP32 hardware, run `python vision/run_intersection.py` instead).*
 
 ---
 
@@ -185,18 +206,22 @@ smart_traffic_system/
 ├── main.py                          # Entry point, main loop, AI integration
 ├── config.py                        # All constants: geometry, timings, colours,
 │                                    #   vehicle params, AI hyperparameters
+├── arduino/
+│   └── traffic_light_controller.ino # ESP32 serial traffic light controller
 ├── controllers/
 │   ├── ai_engine.py                 # ★ FuzzyController, GeneticOptimizer,
 │   │                                #     QLearningAgent, AIEngine facade
 │   └── traffic_controller.py        # Signal phase state machine (Yellow/Red/Green)
 ├── models/
 │   ├── car.py                       # Vehicle entity: physics, Bézier turning, rendering
-│   └── pedestrian.py               # Animated pedestrian agent
+│   └── pedestrian.py                # Animated pedestrian agent
 ├── simulation/
 │   ├── spawner.py                   # Multi-lane, multi-type vehicle spawning
-│   └── environment.py              # Environment container
+│   └── environment.py               # Environment container
 ├── detection/
-│   └── detection_simulator.py      # Pedestrian demand and accident detection
+│   └── detection_simulator.py       # Pedestrian demand and accident detection
+├── vision/
+│   └── run_intersection.py          # Real-time YOLO detection and hardware link
 └── ui/
     ├── renderer.py                  # Road, lane markings, signals, crosswalks
     └── dashboard.py                 # AI panel, analytics panel, HUD, toasts
@@ -252,7 +277,6 @@ smart_traffic_system/
 ---
 
 ## Future Improvements
-- Camera-based real-time vehicle detection integration
 - Multi-intersection network with spillback propagation
 - Deep Q-Network (DQN) upgrade for continuous state space
 - Protected left-turn phase (dedicated LTG signal head)
