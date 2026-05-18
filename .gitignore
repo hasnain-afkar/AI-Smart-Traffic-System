@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+venv/
+.env/
+.venv/
+env/
+*.egg-info/
+.idea/
+.vscode/
+.DS_Store
+# Byte-compiled / optimized / DLL files
+*.so
+# Logs
+*.log
